@@ -1,0 +1,632 @@
+.loading {
+ pointer-events: all;
+ z-index: 99999;
+ border: none;
+ margin: 0px;
+ padding: 0px;
+ width: 100%;
+ height: 100%;
+ top: 0px;
+ left: 0px;
+ cursor: wait;
+ position: fixed;
+ background-color: rgba(0, 0, 0, 0.4);
+ display: table;
+}
+
+.loading i {
+    display:table-cell;
+    vertical-align:middle;
+    text-align:center;
+    font-size: 50px;
+    height: 50px;
+    width: 50px;
+    color: black;
+}
+
+.angular-highlight {
+    background: rgba(197, 0, 0); /* Fallback */
+    background-color: rgba(197, 0, 0, 0.2);
+    color: black;
+    margin: -1px;
+    padding: 5px 5px;
+}
+
+.angular-highlight:hover, .angular-highlight:focus, .angular-highlight:focus:hover {
+    cursor: pointer;
+    filter: brightness(85%);
+    color: maroon;
+    text-decoration: none;
+}
+
+.pagerMessage {
+    font-weight: bold;
+    word-break: break-word;
+}
+
+.clickable-td {
+}
+
+td.clickable-td:hover, td.clickable-td:focus, td.clickable-td:focus:hover {
+    background: #f9f9f9;
+    cursor: pointer;
+    filter: brightness(85%);
+}
+
+[ng\:cloak], [ng-cloak], [data-ng-cloak], [x-ng-cloak], .ng-cloak, .x-ng-cloak {
+  display: none !important;
+}
+
+/* Bootstrap overrides */
+
+@media (max-width: 768px) {
+    .form-horizontal .control-label {
+        text-align: right;
+        margin-bottom: 0;
+        padding-top: 7px;
+        padding-right: 7px;
+    }
+}
+
+.form-control[disabled], fieldset[disabled] .form-control {
+    color: #a6a6a6;
+}
+
+.nav, .pagination, .carousel, .panel-title a { cursor: pointer; }
+
+body {
+  padding-top: 50px;
+  margin-top: -64px;
+}
+
+a {
+    color: Maroon;
+}
+
+a:hover, a:focus {
+    color: FireBrick;
+}
+
+.navbar {
+    background-color: #f9f9f9;
+    margin-top: -64px;
+}
+
+.navbar-toggle {
+    padding: 1px 5px;
+    margin-top: 17px;
+}
+
+.nav-tabs>li.active>a, .nav-tabs>li.active>a:focus, .nav>li.active>a, .nav>li.active>a:focus  {
+    color: Maroon;
+    -webkit-box-shadow: inset 0 -2px 0 Maroon;
+    -mox-box-shadow: inset 0 -2px 0 Maroon;
+    box-shadow: inset 0 -2px 0 Maroon;
+    background-color: #f9f9f9;
+}
+
+.nav-tabs>li.active>a:hover, .nav-tabs>li.active>a:focus:hover, .nav>li.active>a:hover, .nav>li.active>a:focus:hover {
+    color: FireBrick;
+    -webkit-box-shadow: inset 0 -2px 0 FireBrick;
+    -mox-box-shadow: inset 0 -2px 0 FireBrick;
+    box-shadow: inset 0 -2px 0 FireBrick;
+    background-color: #f9f9f9;
+}
+
+.nav-tabs>li>a:hover, .nav-tabs>li>a:focus:hover, .nav>li>a:hover, .nav>li>a:focus:hover {
+    color: FireBrick;
+    -webkit-box-shadow: inset 0 -2px 0 FireBrick;
+    -mox-box-shadow: inset 0 -2px 0 FireBrick;
+    box-shadow: inset 0 -2px 0 FireBrick;
+    background-color: #f9f9f9;
+}
+
+.nav-tabs.nav-justified>li:first-child>a, .nav-tabs.nav-justified>li:first-child>span {
+    border-bottom-left-radius: 3px;
+    border-top-left-radius: 3px;
+    border-left: 1px solid #dddddd;
+    border-right: 1px solid #dddddd;
+}
+
+.nav-tabs.nav-justified>li:last-child>a, .nav-tabs.nav-justified>li:last-child>span {
+    border-bottom-right-radius: 3px;
+    border-top-right-radius: 3px;
+    border-left: 1px solid #dddddd;
+    border-right: 1px solid #dddddd;
+}
+
+.nav-tabs.nav-justified>li>a, .nav-tabs.nav-justified>li>a:hover, .nav-tabs.nav-justified>li>a:focus, .nav-tabs.nav-justified>.active>a, .nav-tabs.nav-justified>.active>a:hover, .nav-tabs.nav-justified>.active>a:focus {
+    border-top: 1px solid #dddddd;
+    border-right: 1px solid #dddddd;   
+    border-left: 1px solid #dddddd; 
+}
+
+.navbar-nav>li>a:hover, .navbar-nav>li>a:focus:hover, .navbar-nav>li.active>a:hover, .navbar-nav>li.active>a:focus:hover, .navbar-nav>li.active>a, .navbar-nav>li.active>a:focus {  
+    background-color: #eeeeee;
+}
+
+.navbar-nav>li>a {
+    background-color: #F4F4F4;
+  /*  -webkit-box-shadow: inset 0 -2px 0 #ddd;
+    -mox-box-shadow: inset 0 -2px 0 #ddd;
+    box-shadow: inset 0 -2px 0 #ddd; */
+}
+
+.btn-info {
+    background-color: maroon
+}
+
+.btn-group-vertical {
+    text-align: center;
+    position: fixed;
+    bottom:80px; 
+    right:50px;
+    width: 225px;
+}
+@media (max-width: 767px) {
+    .btn-group-vertical {
+        text-align: start!important;
+        position: relative!important;
+        bottom:0px!important; 
+        right:0px!important;
+        width: 100%!important;
+    }
+}
+
+#buttons-capcodes {
+    text-align: center;
+    position: fixed;
+    bottom:280px; 
+    right:50px;
+    width: 225px;
+}
+
+#buttons-functions {
+    text-align: center;
+    position: fixed;
+    bottom:200px; 
+    right:50px;
+    width: 225px;
+}
+
+.btn-wide {
+    width: 90%;
+    margin: 5% 5%;
+    -moz-box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+    display: table;
+}
+
+.btn-lg i {
+    color: maroon;
+}
+
+.btn-lg.disabled i {
+    color: #5c2323;
+}
+
+.btn-subtext {
+    font-size: 60%;
+    line-height: 14px;
+    caption-side: bottom;
+    text-align: center;
+    white-space: normal;
+}
+
+.btn-title {
+    vertical-align: middle;
+    height: 100%;
+    display: table-cell;
+}
+
+.btn-sm {
+    padding: 5px 7.5px;
+}
+
+@media screen and (max-device-width: 768px) {
+
+    .btn-group-vertical {
+        text-align: center;
+        position: fixed;
+        bottom:80px; 
+        right:50px;
+        width: 140px;
+    }
+    
+    #buttons-capcodes {
+        text-align: center;
+        position: fixed;
+        bottom:280px; 
+        right:50px;
+        width: 140px;
+    }
+
+    #buttons-functions {
+        text-align: center;
+        position: fixed;
+        bottom:200px; 
+        right:50px;
+        width: 140px;
+    }
+}
+
+/*
+textarea:focus, textarea.form-control:focus, input.form-control:focus, input[type=text]:focus, 
+input[type=password]:focus, input[type=email]:focus, input[type=number]:focus, 
+[type=text].form-control:focus, [type=password].form-control:focus, 
+[type=email].form-control:focus, [type=tel].form-control:focus,
+[contenteditable].form-control:focus {
+    -webkit-box-shadow: inset 0 -2px 0 maroon;
+    box-shadow: inset 0 -2px 0 maroon;
+} */
+
+
+/* Table controls */
+
+.table {
+    max-width: none;
+    word-wrap: break-word;
+}
+
+table .shrink {
+    white-space: nowrap;
+    vertical-align: middle;
+}
+table .expand {
+    width: 99%;
+    vertical-align: middle;
+    white-space: normal;
+}
+
+.valign > tbody > tr > td {
+     vertical-align: middle;
+}
+
+
+@media screen and (max-width: 400px) {
+    table .noTiny {
+        display: none;
+    }
+    .col-xs-1, .col-sm-1, .col-md-1, .col-lg-1, .col-xs-2, .col-sm-2, .col-md-2, .col-lg-2, .col-xs-3, .col-sm-3, .col-md-3, .col-lg-3, .col-xs-4, .col-sm-4, .col-md-4, .col-lg-4, .col-xs-5, .col-sm-5, .col-md-5, .col-lg-5, .col-xs-6, .col-sm-6, .col-md-6, .col-lg-6, .col-xs-7, .col-sm-7, .col-md-7, .col-lg-7, .col-xs-8, .col-sm-8, .col-md-8, .col-lg-8, .col-xs-9, .col-sm-9, .col-md-9, .col-lg-9, .col-xs-10, .col-sm-10, .col-md-10, .col-lg-10, .col-xs-11, .col-sm-11, .col-md-11, .col-lg-11, .col-xs-12, .col-sm-12, .col-md-12, .col-lg-12 {
+    padding-left: 2px;
+    padding-right: 2px;
+    }
+    
+    .pagination {
+    margin: 15px 0;
+    margin-top: 15px;
+    margin-bottom: 15px;
+    }
+}
+@media screen and (max-device-width: 768px) {
+    table .noMobile {
+        display: none;
+    }
+}
+
+@media screen and (max-width: 768px) {
+    table .noSmall {
+        display: none;
+    }
+}
+
+
+/* Pagination */
+
+.pagination {
+    display: table;
+    width: 100%;
+}
+
+.pager li, .pagination>li {
+    display: inline;
+    display: table-cell;
+}
+.pagination>li>a,
+.pagination>li>span {
+/*    padding: 6px 10px; */
+    width: 100%;
+    text-align: center;
+    color: Maroon;
+    border: 0;
+    border-top: 1px solid #dddddd;
+    border-bottom: 1px solid #dddddd;
+}
+
+.pagination>li>a:hover,
+.pagination>li>span:hover {
+    color: FireBrick;
+}
+
+.pagination>li:last-child>a, .pagination>li:last-child>span {
+    border-right: 1px solid #dddddd;
+}
+
+.pagination>li:first-child>a, .pagination>li:first-child>span {
+    border-left: 1px solid #dddddd;
+}
+
+.pagination>.active>a, .pagination>.active>span, .pagination>.active>a:hover, .pagination>.active>span:hover, .pagination>.active>a:focus, .pagination>.active>span:focus {
+    background-color: Maroon;
+    border-color: Maroon;
+    cursor: default;
+}
+
+.pagination>.disabled>span, .pagination>.disabled>span:hover, .pagination>.disabled>span:focus, .pagination>.disabled>a, .pagination>.disabled>a:hover, .pagination>.disabled>a:focus {
+    cursor: default;
+}
+
+.dropdown-menu>.disabled>a, .dropdown-menu>.disabled>a:hover, .dropdown-menu>.disabled>a:focus {
+    cursor: default;
+}
+
+.col-centered{
+    float: none;
+    margin: 0 auto;
+}
+
+/* Menu triangles */
+
+.triangle-right {
+  margin: auto;
+  position: absolute;
+  right: 2%;
+}
+
+.triangle-down {
+
+  position:fixed;
+  margin-top:0px;
+  width: 0; 
+    height: 0; 
+    border-left: 30px solid transparent;
+    border-right: 30px solid transparent;
+    border-top: 30px solid Maroon;
+}
+
+.triangle-down:hover {
+    border-top: 30px solid FireBrick;
+}
+
+.triangle-down p{  
+  text-align:center;
+  color:MistyRose;
+  margin-top:-33px;
+  margin-left:-13px;
+  transition:color .2s;
+}
+
+.alert-fixed {
+    position:fixed; 
+    top: 30px; 
+    left: 10%;
+    width: 80%;
+    z-index:9999; 
+    border-radius:5px;
+}
+
+.disabledLink {
+    color: #ccc;
+    pointer-events:none;
+}
+
+html,
+body {
+  height: 100%;
+  /* The html and body elements cannot have any padding or margin. */
+}
+
+/* Wrapper for page content to push down footer */
+#wrap {
+  min-height: 100%;
+  height: auto;
+  /* Negative indent footer by its height */
+  margin: 0 auto -60px;
+  /* Pad bottom by footer height */
+  padding: 0 0 60px;
+}
+
+/* Set the fixed height of the footer here */
+#footer {
+  height: 70px;
+  background-color: #f9f9f9;
+}
+
+.footer-nav {
+    -webkit-box-shadow: 0px -1px 2px 0px rgba(0,0,0,0.3);
+    -moz-box-shadow: 0px -1px 2px 0px rgba(0,0,0,0.3);
+    box-shadow: 0px -1px 2px 0px rgba(0,0,0,0.3);
+}
+
+@media (min-width: 768px) {
+    .navbar-text {
+        float: left;
+        margin-left: 15px;
+        padding-right: 30px;
+    }
+}
+
+/* ===== Custom theme: parsed card feed ===== */
+:root {
+  --card-bg: #fff; --card-border: #e5e7eb; --text: #1f2937; --muted: #6b7280; --faint: #9ca3af;
+}
+.feed-toolbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
+.feed-toolbar .dropdown-menu { margin-top: 4px; }
+.feed-filter { margin-left: auto; }
+.feed-cards { padding: 0 12px 16px; }
+
+/* day dividers */
+.day-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: var(--muted);
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.day-divider::before, .day-divider::after { content: ""; flex: 1; height: 1px; background: var(--card-border); }
+
+/* card: fixed-width grid columns so every card lines up */
+.page-card {
+  display: grid;
+  grid-template-columns: 76px 180px minmax(0, 1fr) 150px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "time who main ids" "prio who main ids";
+  column-gap: 14px; align-items: start;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-left: 5px solid grey;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+}
+.col-time { grid-area: time; }
+.col-prio { grid-area: prio; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; padding-top: 5px; }
+.col-who  { grid-area: who; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-top: 2px; font-size: 12px; color: var(--muted); }
+.col-main { grid-area: main; min-width: 0; }
+.col-ids  { grid-area: ids; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding-top: 2px; }
+.page-card:hover { box-shadow: 0 3px 10px rgba(0,0,0,.08); }
+.page-card.is-new { animation: page-flash 5s ease-out; }
+@keyframes page-flash { 0% { box-shadow: 0 0 0 3px #facc15; background: #fef9c3; } 100% { box-shadow: 0 1px 3px rgba(0,0,0,.05); } }
+
+/* urgency */
+.page-card.urgent-1 { background: #fef2f2; border-color: #fecaca; }
+.page-card.urgent-2 { background: #fff7ed; border-color: #fed7aa; }
+.page-card.routine .pc-title { font-weight: 600; color: #4b5563; }
+
+/* time column */
+.pc-clock { font-size: 20px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pc-ago { font-size: 11px; color: var(--faint); margin-top: 2px; white-space: nowrap; }
+
+/* main column */
+.pc-title { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.col-main .pc-raw:first-child { margin-top: 0; }
+.page-prio {
+  font-weight: 700; font-size: 12px; line-height: 20px; color: #fff;
+  background: #9ca3af; border-radius: 4px; padding: 0 7px; min-width: 28px; text-align: center;
+}
+.page-prio.prio-1 { background: #dc2626; }
+.page-prio.prio-2 { background: #ea580c; }
+.page-prio.prio-3 { background: #eab308; color: #1f2937; }
+.pc-alarm { font-size: 11px; font-weight: 700; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 4px; padding: 0 6px; line-height: 18px; }
+
+.pc-loc { font-size: 14px; margin-top: 3px; color: #374151; }
+.pc-loc .fa { color: var(--faint); width: 12px; }
+.pc-mapref { font-family: monospace; font-size: 11px; color: var(--muted); background: #f3f4f6; border-radius: 3px; padding: 0 5px; margin-left: 4px; white-space: nowrap; }
+.pc-notes { font-size: 13px; color: #4b5563; margin-top: 3px; font-style: italic; }
+.pc-raw { font-size: 14px; font-weight: 600; line-height: 1.45; word-break: break-word; margin-top: 2px; }
+.pc-raw-full { font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+
+/* footer: who was paged + ids */
+.pc-member { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-agency strong { color: #374151; }
+.page-icon { font-size: 8px; vertical-align: middle; }
+.page-alias { color: #7a1f1f; font-weight: 600; }
+.page-capcode { font-family: monospace; font-size: 10px; color: var(--faint); }
+.pc-id { font-family: monospace; font-size: 11px; color: var(--faint); }
+.pc-ref { font-family: monospace; font-size: 16px; font-weight: 700; color: var(--text); background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 5px; padding: 1px 8px; margin-bottom: 3px; letter-spacing: .02em; }
+.pc-toggle { font-size: 11px; color: var(--muted); text-decoration: underline; }
+
+/* tablets: drop the ids column under the message */
+@media (max-width: 900px) {
+  .page-card { grid-template-columns: 64px 150px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "time who main" "prio who main" "prio who ids"; }
+  .col-ids { flex-direction: row; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+}
+/* phones: time + priority on the left, everything else stacked */
+@media (max-width: 600px) {
+  .feed-cards { padding: 0 6px 10px; }
+  .page-card { grid-template-columns: 54px minmax(0, 1fr); column-gap: 10px; padding: 8px 10px;
+    grid-template-areas: "time main" "prio main" "prio who" "prio ids"; }
+  .col-prio { flex-direction: row; margin-top: 4px; }
+  .col-who { margin-top: 6px; }
+  .col-ids { justify-content: flex-start; }
+  .pc-clock { font-size: 17px; }
+  .pc-title { font-size: 15px; }
+}
+
+/* ===== Compact top: toolbar sits on the same line as the first day divider ===== */
+#content p:empty { margin: 0; }
+.feed-toolbar {
+  position: relative; z-index: 3;
+  height: 0; overflow: visible;           /* takes no vertical space of its own */
+  padding: 4px 12px 0;
+}
+.feed-toolbar .btn-sm { padding: 3px 8px; }
+.feed-cards { padding-top: 0; }
+.feed-cards > div:first-child .day-divider {
+  margin: 0 0 6px;
+  min-height: 34px;                       /* same height as the toolbar buttons */
+  padding-left: 150px;                    /* line starts after the buttons */
+  padding-right: 60px;                    /* clear of the menu chevron */
+}
+.feed-filter { position: absolute; left: 160px; top: 6px; }
+@media (max-width: 600px) {
+  .feed-cards > div:first-child .day-divider { padding-left: 140px; padding-right: 50px; }
+}
+
+/* ===== Location on the same line as the job type ===== */
+.col-main { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; }
+.col-main > * { flex-basis: 100%; }                       /* notes / full text stay on their own lines */
+.col-main > .pc-title { flex-basis: auto; }
+.col-main > .pc-loc { flex-basis: auto; flex: 1 1 auto; min-width: 0; margin-top: 0; }
+
+/* ===== Small, unobtrusive menu toggle tucked into the top-right corner ===== */
+.triangle-right { right: 4px; }
+.triangle-down {
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-top: 12px solid Maroon;
+  opacity: .45;
+  transition: opacity .2s;
+}
+.triangle-down:hover { border-top: 12px solid FireBrick; opacity: 1; }
+.triangle-down p { margin-top: -14px; margin-left: -6px; }
+.triangle-down #toggle { font-size: 10px; cursor: pointer; }
+/* first day divider no longer needs to leave room for the old big arrow */
+.feed-cards > div:first-child .day-divider { padding-right: 24px; }
+@media (max-width: 600px) {
+  .feed-cards > div:first-child .day-divider { padding-right: 24px; }
+}
+
+/* ===== No "Today" separator: the empty divider only reserves the toolbar row ===== */
+.day-divider:has(> span:empty)::before,
+.day-divider:has(> span:empty)::after { display: none; }
+
+/* ===== Toolbar floats bottom-right, so the feed starts right at the top ===== */
+.feed-toolbar {
+  position: fixed; right: 14px; bottom: 14px; top: auto; z-index: 1000;
+  height: auto; overflow: visible;
+  padding: 4px; gap: 6px;
+  background: rgba(255,255,255,.95);
+  border: 1px solid var(--card-border); border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.15);
+}
+.feed-toolbar .dropdown-menu { top: auto; bottom: 100%; margin: 0 0 6px; }   /* open upwards */
+.feed-filter { position: static; }
+/* empty "Today" row no longer needed */
+.day-divider:has(> span:empty) { display: none; }
+.feed-cards > div:first-child .day-divider { margin: 4px 0 8px; min-height: 0; padding-left: 0; padding-right: 24px; }
+.feed-cards { padding-top: 6px; padding-bottom: 60px; }   /* room so the last card isn't hidden behind the buttons */
+@media (max-width: 600px) {
+  .feed-cards > div:first-child .day-divider { padding-left: 0; padding-right: 0; }
+  .feed-toolbar { right: 8px; bottom: 8px; }
+}
+
+/* ===== Fix: the theme pulls the page up 14px; give the first card room ===== */
+.feed-cards { padding-top: 22px; }
+
+/* ===== Toolbar hidden until hovering the menu arrow (desktop/tablet) ===== */
+@media (min-width: 768px) {
+  .feed-toolbar {
+    top: 14px; bottom: auto; right: 4px;
+    opacity: 0; visibility: hidden; transform: translateY(-6px);
+    transition: opacity .15s, transform .15s, visibility 0s linear .15s;
+  }
+  body.show-feed-toolbar .feed-toolbar {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity .15s, transform .15s;
+  }
+  .feed-toolbar .dropdown-menu { top: 100%; bottom: auto; margin: 6px 0 0; right: 0; left: auto; }  /* opens downwards again */
+  .feed-cards { padding-bottom: 16px; }
+  /* while a search/filter is active keep the toolbar visible so the filter tag can be cleared */
+  .feed-toolbar:has(.feed-filter) { opacity: 1; visibility: visible; transform: none; }
+}

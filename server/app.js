@@ -208,6 +208,21 @@ app.use(function(err, req, res, next) {
   res.render(path.join(__dirname,'themes',theme, 'views', 'global', 'error'), { title: title });
 });
 
+// Scheduled purge of old messages (settings: messages:purgeEnabled, messages:purgeDays)
+// Runs for every database type, nightly at 03:30 by default and once a minute after startup.
+(function () {
+  var cronvalidate = require('cron-validator');
+  var purgeSchedule = nconf.get('messages:purgeSchedule') || '0 30 3 * * *';
+  if (!cronvalidate.isValidCron(purgeSchedule, { seconds: true })) {
+    logger.main.warn('PURGE: invalid messages:purgeSchedule, defaulting to "0 30 3 * * *"');
+    purgeSchedule = '0 30 3 * * *';
+  }
+  new (require('cron').CronJob)(purgeSchedule, function () {
+    require('./messagePurge')(db, logger);
+  }, null, true);
+  setTimeout(function () { require('./messagePurge')(db, logger); }, 60000);
+})();
+
 // Add cronjob to automatically refresh aliases
 var dbtype = nconf.get('database:type')
 if (dbtype == 'mysql') {

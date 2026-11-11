@@ -30,7 +30,7 @@ var hostname = nconf.get('hostname');
 var apikey = nconf.get('apikey');
 var identifier = nconf.get('identifier');
 var sendFunctionCode = nconf.get('sendFunctionCode') || false;
-var useTimestamp = nconf.get('useTimestamp') || true;
+var useTimestamp = nconf.get('useTimestamp') !== undefined ? nconf.get('useTimestamp') : true;
 var EASOpts = nconf.get('EAS'); // Import EAS Config Object Ref Pull 435
 
 
@@ -112,8 +112,8 @@ rl.on('line', (line) => {
                 }
             } else if (line.match(/FLEX[:|] ?\d+-\d+-\d+ \d{2}:\d{2}:\d{2}/)) {
                 timeString = line.match(/\d+-\d+-\d+ \d{2}:\d{2}:\d{2}/)[0];
-                if (moment(timeString).isValid()) {
-                    datetime = moment(timeString).unix();
+                if (moment.utc(timeString).isValid()) {
+                    datetime = moment.utc(timeString).unix();
                 }
             }
         }
@@ -126,7 +126,7 @@ rl.on('line', (line) => {
                 trimMessage = '';
             } else if (line.match(/[ |][0-9]{4}\/[0-9]\/C\/.[ |]/)) {
                 // message is a completion of the last fragmented message
-                trimMessage = frag[address] + message;
+                trimMessage = (frag[address] || '') + message;
                 delete frag[address];
             } else if (line.match(/[ |][0-9]{4}\/[0-9]\/K\/.[ |]/)) {
                 // message is a full message

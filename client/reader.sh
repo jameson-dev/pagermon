@@ -20,6 +20,7 @@
 ######################################################################
 # node reader.js : the cool thing that makes magic happen
 ######################################################################
-rtl_fm -d 0101 -E dc -F 0 -l 15 -A fast -f 148.5875M -s22050 - | 
-multimon-ng -q -b1 -c -a POCSAG512 -f alpha -t raw /dev/stdin | 
+rtl_fm -d 0 -E dc -F 0 -l 0 -g 20 -p 0 -A fast -f 148.8125M -s22050 - | 
+multimon-ng -q -b1 -c -a FLEX -f alpha -t raw /dev/stdin | 
+tee -a /var/log/pagermon/multimon.log |
 node reader.js

@@ -889,6 +889,12 @@ router.route('/capcodes/:id')
         var pluginconf = JSON.stringify(req.body.pluginconf) || "{}";
         var updateAlias = req.body.updateAlias || 0;
 
+        // Look up the alias's current address first, so we only remap messages when the address actually changes
+        var prevAddressLookup = (id == null) ? Promise.resolve(null) :
+          db('capcodes').where('id', '=', id).first('address')
+            .then((row) => row ? String(row.address) : null)
+            .catch(() => null);
+        prevAddressLookup.then(function (prevAddress) {
         console.time('insert');
         db.from('capcodes')
           .returning('id')
@@ -945,27 +951,54 @@ router.route('/capcodes/:id')
               //Check if we can refresh just this specific alias
               var specificRefresh = nconf.get('global:SpecificAliasRefresh');
               if (specificRefresh && /^\d+$/.test(req.body.address)) {
-                //Refresh this specific Alias
-                console.time('updateMap');
-                db('messages').update('alias_id', function () {
-                  this.select('id')
-                    .from('capcodes')
-                    .where(db.ref('messages.address'), 'like', db.ref('capcodes.address'))
-                    .modify(function (queryBuilder) {
-                      if (dbtype == 'oracledb')
-                        queryBuilder.orderByRaw(`REPLACE("address", '_', '%') DESC`);
-                      else
-                        queryBuilder.orderByRaw(`REPLACE(address, '_', '%') DESC`)
-                  })
-                  .limit(1)
-                })
-                .where(db.ref('messages.address'), '=', req.body.address)
-                .catch((err) => {
-                  logger.main.error(err);
-                })
-                .finally(() => {
-                  console.timeEnd('updateMap');
-                })
+                if (prevAddress !== null && prevAddress === String(req.body.address)) {
+                  // Only name/agency/colour/icon/filter changed: message->alias links are unchanged, nothing to remap
+                  logger.main.info('Alias ' + id + ' saved, address unchanged - skipping message remap');
+                } else {
+                  //Refresh this specific Alias in small batches so the database is never locked for long
+                  var remapAddress = String(req.body.address);
+                  var remapDays = parseInt(nconf.get('global:aliasRefreshDays'), 10) || 30;
+                  var remapCutoff = Math.floor(Date.now() / 1000) - remapDays * 86400;
+                  var batchSize = 2000;
+                  var remapped = 0;
+                  var remapBatch = function (lastId) {
+                    db('messages').select('id').where('address', '=', remapAddress).andWhere('id', '>', lastId)
+                      .andWhere('timestamp', '>=', remapCutoff)
+                      .orderBy('id').limit(batchSize)
+                      .then((rows) => {
+                        if (!rows.length) {
+                          logger.main.info('Alias remap for ' + remapAddress + ' finished: ' + remapped + ' messages');
+                          return;
+                        }
+                        var ids = rows.map((r) => r.id);
+                        return db('messages').update('alias_id', function () {
+                          this.select('id')
+                            .from('capcodes')
+                            .where(db.ref('messages.address'), 'like', db.ref('capcodes.address'))
+                            .modify(function (queryBuilder) {
+                              if (dbtype == 'oracledb')
+                                queryBuilder.orderByRaw(`REPLACE("address", '_', '%') DESC`);
+                              else
+                                queryBuilder.orderByRaw(`REPLACE(address, '_', '%') DESC`)
+                            })
+                            .limit(1)
+                        })
+                        .where('address', '=', remapAddress)
+                        .andWhere('id', '>=', ids[0])
+                        .andWhere('id', '<=', ids[ids.length - 1])
+                        .then(() => {
+                          remapped += ids.length;
+                          // pause between batches so incoming pages and page loads can use the database
+                          setTimeout(remapBatch, 200, ids[ids.length - 1]);
+                        });
+                      })
+                      .catch((err) => {
+                        logger.main.error(err);
+                      });
+                  };
+                  logger.main.info('Alias ' + id + ' saved, remapping messages for ' + remapAddress + ' in batches');
+                  remapBatch(0);
+                }
               } else {
                 //We cannot update this specific Alias, so inform of required Alias Refresh
                 if (!updateRequired || updateRequired == 0) {
@@ -981,6 +1014,7 @@ router.route('/capcodes/:id')
             logger.main.error(err)
             res.status(500).send(err);
           })
+        });
         logger.main.debug(util.format('%o', req.body || 'request body empty'));
       } else {
         res.status(500).json({ message: 'Error - address or alias missing' });
@@ -1042,33 +1076,12 @@ router.route('/capcodeCheck/:id')
       })
   });
 
+// Full alias refresh: shared batched implementation (see aliasRefresh.js)
+var runAliasRefresh = require('../aliasRefresh');
 router.route('/capcodeRefresh')
   .post(authHelper.isAdmin, function (req, res, next) {
-    nconf.load();
-    var dbtype = nconf.get('database:type');
-    console.time('updateMap');
-    db('messages').update('alias_id', function () {
-      this.select('id')
-        .from('capcodes')
-        .where(db.ref('messages.address'), 'like', db.ref('capcodes.address'))
-        .modify(function (queryBuilder) {
-          if (dbtype == 'oracledb')
-            queryBuilder.orderByRaw(`REPLACE("address", '_', '%') DESC`);
-          else
-            queryBuilder.orderByRaw(`REPLACE(address, '_', '%') DESC`)
-        })
-        .limit(1)
-    })
-      .then((result) => {
-        console.timeEnd('updateMap');
-        nconf.set('database:aliasRefreshRequired', 0);
-        nconf.save();
-        res.status(200).send({ 'status': 'ok' });
-      })
-      .catch((err) => {
-        logger.main.error(err);
-        console.timeEnd('updateMap');
-      })
+    var started = runAliasRefresh(db, logger, 'Alias refresh');
+    res.status(200).send({ 'status': 'ok', 'message': started ? 'Alias refresh started in background' : 'Alias refresh already running' });
   });
 
 router.route('/capcodeExport')

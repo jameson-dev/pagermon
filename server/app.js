@@ -221,29 +221,14 @@ if (dbtype == 'mysql') {
     logger.main.warn('CRON: Invalid CRON configuration in config file. Defaulting to: "0 5,35 * * * *" ')
     cronartime = "0 5,35 * * * *";
   } 
+
   var aliasRefreshJob = require('cron').CronJob;
   new aliasRefreshJob(cronartime, function() {
     var refreshRequired = nconf.get('database:aliasRefreshRequired')
     logger.main.debug('CRON: Running Cronjob AliasRefresh')
     if (refreshRequired == 1) {
-      console.time('updateMap');
-      logger.main.info('CRON: Alias Refresh required, running.')
-      db('messages').update('alias_id', function() {
-        this.select('id')
-            .from('capcodes')
-            .where(db.ref('messages.address'), 'like', db.ref('capcodes.address') )
-            .orderByRaw("REPLACE(address, '_', '%') DESC LIMIT 1")
-      })
-      .then((result) => {
-          console.timeEnd('updateMap');
-          nconf.set('database:aliasRefreshRequired', 0);
-          nconf.save();
-          logger.main.info('CRON: Alias Refresh Successful')
-      })
-      .catch((err) => {
-        logger.main.error('CRON: Error refreshing aliases' + err); 
-        console.timeEnd('updateMap'); 
-      })
+      logger.main.info('CRON: Alias Refresh required, running (batched, recent messages only).')
+      require('./aliasRefresh')(db, logger, 'CRON: Alias Refresh');
     } else {
       logger.main.debug('CRON: Alias Refresh not Required, Skipping.')
     }

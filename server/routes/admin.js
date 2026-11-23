@@ -62,6 +62,12 @@ router.route('/settingsData')
         }
     });
 
+// shared Pushover settings logic, used by the admin pages to show the settings each alias will use
+router.get('/pushoverSettings.js', authHelper.isAdminGUI, function (req, res, next) {
+    res.type('application/javascript');
+    res.sendFile(require('path').resolve(__dirname, '../plugins/pushoverSettings.js'));
+});
+
 router.get('*', authHelper.isAdminGUI, function (req, res, next) {
     res.render('admin', { pageTitle: 'Admin' });
 });

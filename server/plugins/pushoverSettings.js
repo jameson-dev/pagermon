@@ -20,6 +20,8 @@
 //   enable === true         -> the alias's own fields, blank ones taken from the defaults
 // In "alias" mode "use" is ignored, so behaviour is unchanged until the mode is switched.
 
+// Shared by the server (require) and the admin pages (served at /admin/pushoverSettings.js).
+(function (root) {
 var FIELDS = ['group', 'priority', 'sound'];
 
 function isBlank(v) {
@@ -124,10 +126,14 @@ function resolve(data, config) {
   return { settings: settings, source: source };
 }
 
-module.exports = {
+var api = {
   resolve: resolve,
   overlay: overlay,
   isBlank: isBlank,
   addressMatches: addressMatches,
   FIELDS: FIELDS
 };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.pushoverSettings = api;
+})(this);

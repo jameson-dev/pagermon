@@ -48,10 +48,11 @@ function serverRunning() {
   var target = path.join(serverDir, 'app.js');
   return fs.readdirSync('/proc').filter(function (p) { return /^\d+$/.test(p); }).some(function (pid) {
     try {
-      var cmd = fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').split('\0');
-      if (cmd.indexOf(target) !== -1) return true;
-      var cwd = fs.readlinkSync('/proc/' + pid + '/cwd');
-      return cwd === serverDir && cmd.some(function (c) { return c === 'app.js' || c === './app.js'; });
+      // pm2 renames processes, so the whole command line can arrive as one string padded with NULs
+      var cmd = ' ' + fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').replace(/\0/g, ' ') + ' ';
+      if (cmd.indexOf(' ' + target + ' ') !== -1) return true;
+      if (!/ (\.\/)?app\.js /.test(cmd)) return false;
+      return fs.readlinkSync('/proc/' + pid + '/cwd') === serverDir;
     } catch (e) { return false; }
   });
 }

@@ -22,6 +22,18 @@
       (s.sound && s.sound.value ? s.sound.text : 'app default sound');
   }
 
+  // "Send test notification" button and its result, for the settings named by key
+  var testButton = function (key, args) {
+    return '' +
+      '<div class="form-group">' +
+      '  <div class="col-xs-8 col-sm-9 col-xs-offset-4 col-sm-offset-3">' +
+      '    <button type="button" class="btn btn-default btn-sm" ng-click="sendTest(' + args + ')" ng-disabled="test[' + key + '].sending">' +
+      '      <i class="fa fa-paper-plane"></i> Send test notification</button>' +
+      '    <span ng-if="test[' + key + '].text" ng-class="test[' + key + '].ok ? \'text-success\' : \'text-danger\'" style="margin-left: 8px;">{{test[' + key + '].text}}</span>' +
+      '  </div>' +
+      '</div>';
+  };
+
   var fieldsTemplate = function (model, blankText, requiredExpr) {
     return '' +
       '<div class="form-group">' +
@@ -146,7 +158,7 @@
     })
 
     // Settings page. Use as <div pushover-settings></div> inside the plugin loop (needs settings, plugin).
-    .directive('pushoverSettings', function () {
+    .directive('pushoverSettings', ['$http', function ($http) {
       return {
         restrict: 'A',
         scope: true,
@@ -164,6 +176,7 @@
           '</div>' +
           '<h5>Default settings</h5>' +
           fieldsTemplate('p.defaults', { key: '', priority: '', sound: '(app default sound)' }, 'p.mode === \'default\'') +
+          testButton('\'default\'', '\'default\'') +
           '<h5>Templates</h5>' +
           '<p class="help-block">Fields left blank come from the default settings. Aliases pick a template on their own page. If a template an alias uses is renamed or deleted, that alias falls back to the default settings.</p>' +
           '<div ng-repeat="t in tpl" class="well well-sm">' +
@@ -173,6 +186,7 @@
           '    <div class="col-xs-2"><button type="button" class="btn btn-danger" ng-click="removeTemplate($index)">Remove</button></div>' +
           '  </div>' +
           fieldsTemplate('t.s', { key: 'Blank uses the default key', priority: '(use the default priority)', sound: '(use the default sound)' }, 'false') +
+          testButton('\'tpl\' + $index', '\'template\', $index') +
           '</div>' +
           '<p><button type="button" class="btn btn-default" ng-click="addTemplate()">Add template</button></p>' +
           '<h5>Exclusions</h5>' +
@@ -205,6 +219,7 @@
           '</div>' +
           '<div ng-if="p.force.enable">' +
           fieldsTemplate('p.force.settings', { key: '(not forced)', priority: '(not forced)', sound: '(not forced)' }, 'false') +
+          testButton('\'force\'', '\'force\'') +
           '  <div class="form-group">' +
           '    <label class="col-xs-4 col-sm-3 control-label">Off aliases</label>' +
           '    <div class="col-xs-8 col-sm-9"><div class="checkbox"><label>' +
@@ -228,6 +243,34 @@
           scope.tpl = Object.keys(p.templates || {}).map(function (n) { return { name: n, s: p.templates[n] }; });
           scope.addTemplate = function () { scope.tpl.push({ name: '', s: {} }); };
           scope.removeTemplate = function (i) { scope.tpl.splice(i, 1); };
+          // send a test with the settings as they are on the form now, saved or not
+          scope.test = {};
+          scope.sendTest = function (kind, index) {
+            var key = kind === 'template' ? 'tpl' + index : kind;
+            var settings, label;
+            if (kind === 'template') {
+              var t = scope.tpl[index];
+              settings = ps().overlay(p.defaults, t.s);
+              label = 'template "' + (t.name || 'unnamed') + '"';
+            } else if (kind === 'force') {
+              settings = ps().overlay(p.defaults, p.force.settings);
+              label = 'forced settings';
+            } else {
+              settings = ps().overlay({}, p.defaults);
+              label = 'default settings';
+            }
+            if (!settings.group) {
+              scope.test[key] = { ok: false, text: 'Enter a User/Group key first.' };
+              return;
+            }
+            scope.test[key] = { sending: true, ok: true, text: 'Sending…' };
+            $http.post('/admin/pushoverTest', { settings: settings, label: label, apiKey: p.pushAPIKEY }).then(function () {
+              scope.test[key] = { ok: true, text: 'Sent - check the device for the ' + label + '.' };
+            }, function (r) {
+              scope.test[key] = { ok: false, text: (r.data && r.data.error) || ('Failed (HTTP ' + r.status + ')') };
+            });
+          };
+
           scope.$watch('tpl', function (list) {
             var out = {};
             list.forEach(function (t) {
@@ -238,5 +281,5 @@
           }, true);
         }
       };
-    });
+    }]);
 })();

@@ -62,6 +62,9 @@ router.route('/settingsData')
         }
     });
 
+// send a test Pushover notification from the Settings page
+router.post('/pushoverTest', authHelper.isAdmin, require('../plugins/pushoverTest'));
+
 // shared Pushover settings logic, used by the admin pages to show the settings each alias will use
 router.get('/pushoverSettings.js', authHelper.isAdminGUI, function (req, res, next) {
     res.type('application/javascript');

@@ -193,3 +193,37 @@ function run(trigger, scope, data, config, callback) {
 ```
 
 In this example, the message would stop being processed if the `source` sent by the client was `TEST`. If the `source` was `TEST2`, then it would continue processing but manually assign the alias with ID `123` to the message. In all other scenarios, the message would continue processing unchanged.
+
+## Pushover: defaults, templates, exclusions and force
+
+By default the Pushover plugin works as it always has: each alias uses only its own Pushover settings.
+Optional instance-wide settings can be added to `config.json` under `plugins.Pushover`
+(there are no admin screens for them yet):
+
+```json
+"Pushover": {
+  "enable": true,
+  "pushAPIKEY": "...",
+  "mode": "alias",
+  "defaults": { "group": "<user/group key>", "priority": {"value": "0", "text": "Normal Priority"}, "sound": {"value": "tugboat", "text": "Tug Boat"} },
+  "templates": { "CFA emergency": { "priority": {"value": "2", "text": "Emergency Priority"}, "sound": {"value": "siren", "text": "Siren"} } },
+  "exclude": { "aliasIds": [], "agencies": [], "addresses": [] },
+  "includeUnaliased": false,
+  "force": { "enable": false, "settings": {}, "overrideOff": false }
+}
+```
+
+- `mode`: `"alias"` (default) keeps per-alias behaviour. `"default"` makes every alias use `defaults`
+  unless its Pushover is switched off (`"enable": false`) or it says otherwise.
+- An alias's `pluginconf.Pushover.use` can be `"default"` or `"template:<name>"`. In `"default"` mode an alias
+  with no Pushover settings uses the defaults, and an enabled alias without `use` uses its own fields,
+  with blank fields taken from the defaults.
+- Templates only need the fields that differ from `defaults`.
+- `exclude` stops pushes for alias IDs, agencies, or addresses (`_` and `%` wildcards).
+- `includeUnaliased`: in `"default"` mode, also push messages that match no alias.
+- `force.settings` replaces those fields for every alias that pushes. With `overrideOff` it also pushes for
+  aliases that are off or excluded.
+
+`scripts/pushoverMigrate.js` builds `defaults` and `templates` from the existing alias settings and labels each
+alias so alerting stays the same in both modes. Run it from the server folder with the Node the server uses;
+it is a dry run unless given `--apply` (the instance must be stopped), and `--set-mode default` switches the mode.

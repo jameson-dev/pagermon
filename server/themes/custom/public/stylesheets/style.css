@@ -552,8 +552,23 @@ body {
 .page-alias { color: #7a1f1f; font-weight: 600; }
 .page-capcode { font-family: monospace; font-size: 10px; color: var(--faint); }
 
+/* clickable bits: alias / agency / capcode / source open a Filter (and, for admins, Edit) popover */
+.page-card .clickable-td { cursor: pointer; }
+.page-card .clickable-td:hover, .page-card .clickable-td:focus { text-decoration: underline; }
+.pc-agency.clickable-td:hover { text-decoration: none; }
+.pc-agency.clickable-td:hover strong { text-decoration: underline; }
+.popoverCont { display: flex; flex-direction: column; gap: 2px; }
+.popoverCont .btn { padding: 4px 10px; text-align: left; color: Maroon; }
+.popoverCont .btn:hover { background: #f3f4f6; color: FireBrick; }
+.pc-maplink { color: inherit; }
+.pc-maplink .fa { color: Maroon; }
+.pc-maplink:hover .fa { color: FireBrick; }
+
 /* ids column */
 .pc-id { font-family: monospace; font-size: 11px; color: var(--faint); }
+a.pc-ref, a.pc-id { text-decoration: none; }
+a.pc-ref:hover { background: #e0e7ff; color: var(--text); text-decoration: none; }
+a.pc-id:hover { color: Maroon; text-decoration: underline; }
 .pc-ref { font-family: monospace; font-size: 16px; font-weight: 700; color: var(--text); background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 5px; padding: 1px 8px; margin-bottom: 3px; letter-spacing: .02em; }
 
 /* desktop / tablet: toolbar top-right, hidden until hovering the menu arrow */

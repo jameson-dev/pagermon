@@ -285,11 +285,33 @@
     return text.replace(/^(?:Hb|QD|@@)(?=[A-Z0-9*(])/, '');
   }
 
+  // Search text that finds every page for a job. The search index splits on spaces, so
+  // "HbS261153262" is one word, and SA incidents are written INC0019, INC019 or INC19.
+  function refQuery(p) {
+    if (!p.ref) return '';
+    var inc = p.ref.match(/^INC[:\s]*0*(\d+)$/i);
+    if (inc) {
+      var n = inc[1], forms = ['INC' + ('0000' + n).slice(-4), 'INC' + ('000' + n).slice(-3), 'INC' + n];
+      return forms.filter(function (f, i) { return forms.indexOf(f) === i; }).join(' OR ');
+    }
+    if (/^[SFEJ]\d{9,}$/.test(p.ref)) return p.ref + ' OR Hb' + p.ref;
+    // SAAS dispatch numbers restart each day: pair it with the unit
+    if (p.kind === 'saas' && p.unit) return p.ref + ' ' + p.unit;
+    return p.ref;
+  }
+
+  // Address for a maps search: drop cross streets and place markers, add the state.
+  function mapQuery(p) {
+    var loc = clean(String(p.location || '').replace(/\([^)]*\)/g, ' ').replace(/[@#]/g, ' '));
+    if (!/\s/.test(loc)) return '';   // a single word is a place code ("@MOHO"), not an address
+    return loc + (p.kind === 'vic' ? ', VIC' : ', SA') + ', Australia';
+  }
+
   function parse(raw) {
     var text = normalize(clean(decode(raw)));
     var p = parseSaas(text) || parseFire(text) || parseVicEvent(text) || parseVicUpdate(text) ||
             parseVicFire(text) || parseSaInfo(text);
-    if (p) { p.parsed = true; return p; }
+    if (p) { p.parsed = true; p.search = refQuery(p); return p; }
     var pr = text.match(/\bPR:\s*(\d+)/i);
     return { parsed: false, kind: 'raw', priority: pr ? pr[1] : '', text: text };
   }
@@ -437,7 +459,7 @@
     return days + (days === 1 ? ' day ago' : ' days ago');
   }
 
-  var api = { parse: parse, build: build, ago: ago };
+  var api = { parse: parse, build: build, ago: ago, mapQuery: mapQuery };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PagerFeed = api;
 })(this);

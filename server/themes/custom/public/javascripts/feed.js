@@ -351,6 +351,73 @@
     addToAgency(g, msg);
   }
 
+  // Long pages are sent as "...(Part 1 of 2)" + "...(Part 2 of 2)", one pair per capcode, a few
+  // seconds apart and in either order. Stitch each Part 1 together with the closest matching
+  // later parts from the same capcode (alias when capcodes are hidden) into one message.
+  // SA: "...(Part 1 of 2)"; Vic: "...(1 of 2) [FS10_]". Decoding sometimes drops the spaces.
+  var PART_RE = /\s*\((?:Part\s*)?(\d)\s*of\s*(\d)\)\s*(\[[A-Z0-9_]+\])?\s*$/i;
+  var PART_WINDOW = 120; // seconds
+
+  // Join two parts, dropping words repeated across the split ("...750 M SOUTH OF" + "M SOUTH OF SEAFORD...").
+  function joinText(a, b) {
+    var aw = a.split(' '), bw = b.split(' ');
+    for (var k = Math.min(8, aw.length, bw.length); k >= 2; k--) {
+      if (aw.slice(-k).join(' ') === bw.slice(0, k).join(' ')) return a + ' ' + bw.slice(k).join(' ');
+    }
+    return a + ' ' + b;
+  }
+
+  function joinParts(messages) {
+    var parts = [];
+    (messages || []).forEach(function (msg, i) {
+      var m = msg && String(msg.message).match(PART_RE);
+      if (!m) return;
+      parts.push({ i: i, k: +m[1], n: +m[2], msg: msg, used: false, unit: m[3] || '',
+        src: msg.address || (msg.alias_id ? 'a' + msg.alias_id : 's' + (msg.source || '')),
+        text: m[1] === '1' ? String(msg.message).slice(0, m.index)
+                           : normalize(clean(String(msg.message).slice(0, m.index))) });   // later parts carry their own "Hb" prefix
+    });
+    if (!parts.length) return messages;
+
+    var replace = {}, drop = {};
+    parts.forEach(function (p1) {
+      if (p1.k !== 1 || p1.n < 2) return;
+      var found = [p1];
+      for (var k = 2; k <= p1.n; k++) {
+        var best = null;
+        parts.forEach(function (q) {
+          if (q.used || q.k !== k || q.n !== p1.n || q.src !== p1.src) return;
+          var d = Math.abs((q.msg.epoch || 0) - (p1.msg.epoch || 0));
+          if (d <= PART_WINDOW && (!best || d < best.d)) best = { q: q, d: d };
+        });
+        if (best) { best.q.used = true; found.push(best.q); }
+      }
+      if (found.length < 2) return;
+      p1.used = true;
+      var joined = {};
+      for (var key in p1.msg) joined[key] = p1.msg[key];
+      joined.message = found.map(function (f) { return clean(f.text); }).reduce(joinText) + (p1.unit ? ' ' + p1.unit : '');
+      found.forEach(function (f) {
+        if ((f.msg.epoch || 0) < (joined.epoch || 0)) joined.epoch = f.msg.epoch;
+        if (f.msg.isNew) joined.isNew = true;
+        if (f !== p1) drop[f.i] = true;
+      });
+      replace[p1.i] = joined;
+    });
+    // a leftover later part that is already inside a joined message nearby is a repeat: hide it
+    var joinedList = Object.keys(replace).map(function (i) { return replace[i]; });
+    parts.forEach(function (q) {
+      if (q.used || q.k < 2) return;
+      var t = clean(q.text);
+      if (joinedList.some(function (j) {
+        return Math.abs((j.epoch || 0) - (q.msg.epoch || 0)) <= PART_WINDOW * 5 && j.message.indexOf(t) >= 0;
+      })) drop[q.i] = true;
+    });
+    var out = [];
+    messages.forEach(function (msg, i) { if (!drop[i]) out.push(replace[i] || msg); });
+    return out;
+  }
+
   // Build the display list: duplicate pages merged into one card, follow-ups ("RE: S2611...",
   // "ADDITIONAL INFO FOR INC091") listed on their job's card, with day dividers.
   // Messages arrive newest-first.
@@ -362,7 +429,7 @@
     var lastDay = null;
 
     var rows = [], jobs = {};
-    (messages || []).forEach(function (msg) {
+    joinParts(messages).forEach(function (msg) {
       if (!msg) return;
       var text = clean(decode(msg.message)).replace(/^NOTIFICATION\s+/i, '');
       var p = parse(text);
@@ -459,7 +526,7 @@
     return days + (days === 1 ? ' day ago' : ' days ago');
   }
 
-  var api = { parse: parse, build: build, ago: ago, mapQuery: mapQuery };
+  var api = { parse: parse, build: build, ago: ago, mapQuery: mapQuery, joinParts: joinParts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PagerFeed = api;
 })(this);

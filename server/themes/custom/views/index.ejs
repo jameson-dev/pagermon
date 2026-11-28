@@ -173,7 +173,7 @@
             <input id="query" type="text" class="form-control" name="q" placeholder="Search" ng-model="query">
             <span class="input-group-btn">
               <button type="submit" class="btn btn-default" ng-disabled="!query" ng-class="{disabledLink: !query}"><i class="fa fa-fw fa-search"></i></button>
-              <button ng-if="!hasQuery" ng-click="clearSeaarch()" class="btn btn-default" ng-class="{disabledLink: !query}" ng-disabled="!query"><i class="fa fa-fw fa-times"></i></button>
+              <button ng-if="!hasQuery" ng-click="clearSearch()" class="btn btn-default" ng-class="{disabledLink: !query}" ng-disabled="!query"><i class="fa fa-fw fa-times"></i></button>
               <a ng-href="/" ng-if="hasQuery" class="btn btn-default"><i class="fa fa-fw fa-times"></i></a>
             </span>
           </div>
@@ -380,32 +380,14 @@
             message.isNew = true;
           //  result.padAddress = $scope.padDigits(result.address,7);
           //  result.aliasMatch = result['MAX(capcodes.address)'];
-            if ($routeParams.q || $routeParams.agency || $routeParams.address) {
-              if ($routeParams.q) {
-                var patt = new RegExp($routeParams.q, 'i');
-                if (patt.test(message.message) || patt.test(message.agency) || patt.test(message.address) || patt.test(message.alias) || patt.test(message.source)) {
-                  $scope.messages.unshift(message);
-                  $scope.messages.pop();
-                }
-              }
-              if ($routeParams.agency) {
-                var patt = new RegExp($routeParams.agency, 'i');
-                if (patt.test(message.agency)) {
-                  $scope.messages.unshift(message);
-                  $scope.messages.pop();
-                }
-              }
-              if ($routeParams.address) {
-                var patt = new RegExp($routeParams.address, 'i');
-                if (patt.test(message.address) || patt.test(message.alias) || patt.test(message.source)) {
-                  $scope.messages.unshift(message);
-                  $scope.messages.pop();
-                }
-              }
-                    } else {
-                      $scope.messages.unshift(message);
-                      $scope.messages.pop();
-                    }
+            // the server stores the text unescaped and the feed renders it as HTML: escape it,
+            // the same way messages loaded from the API are
+            if (liveMatches(message)) {
+              message.message = $scope.htmlEntities(message.message);
+              $scope.messages.unshift(message);
+              // keep the page at its limit, but don't drop messages from a page that isn't full yet
+              if ($scope.messages.length > (parseInt($scope.init.limit, 10) || $scope.messages.length)) $scope.messages.pop();
+            }
                   }
                 });
               });
@@ -586,8 +568,24 @@
                 return input;
               };
 
+              // search text is a regex on the server; an invalid one matches it literally instead of throwing
+              var safeRegExp = function (str) {
+                try { return new RegExp(str, 'i'); }
+                catch (e) { return new RegExp(String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); }
+              };
+              var liveMatches = function (message) {
+                var test = function (patt, fields) {
+                  return fields.some(function (f) { return patt.test(message[f] == null ? '' : String(message[f])); });
+                };
+                if ($routeParams.q && !test(safeRegExp($routeParams.q), ['message', 'agency', 'address', 'alias', 'source'])) return false;
+                if ($routeParams.agency && !test(safeRegExp($routeParams.agency), ['agency'])) return false;
+                if ($routeParams.address && !test(safeRegExp($routeParams.address), ['address', 'alias', 'source'])) return false;
+                if ($routeParams.alias && String(message.alias_id) !== String($routeParams.alias)) return false;
+                return true;
+              };
+
               $scope.htmlEntities = function (str) {
-                return String(str).replace(/&/g, '&amp;').replace(/</g, ' ').replace(/>/g, ' ').replace(/"/g, '&quot;');
+                return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
               }
 
               $scope.padDigits = function (number, digits) {

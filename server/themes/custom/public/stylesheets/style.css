@@ -517,6 +517,9 @@ body {
 /* footer: who was paged + ids */
 .pc-member { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-agency strong { color: #374151; }
+/* one agency paging several capcodes: name once, aliases as wrapping chips */
+.pc-chips { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 0 18px; }
+.pc-chip { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0 7px; font-size: 11px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page-icon { font-size: 8px; vertical-align: middle; }
 .page-alias { color: #7a1f1f; font-weight: 600; }
 .page-capcode { font-family: monospace; font-size: 10px; color: var(--faint); }

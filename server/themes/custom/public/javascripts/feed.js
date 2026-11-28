@@ -150,6 +150,16 @@
     return msg.alias_id ? 'a' + msg.alias_id : 'c' + msg.address;
   }
 
+  // Members of a card grouped by agency, so one agency paging several capcodes
+  // shows its name once with the aliases as chips underneath.
+  function addToAgency(g, msg) {
+    var name = msg.agency || '';
+    for (var i = 0; i < g.agencies.length; i++) {
+      if (g.agencies[i].name === name) { g.agencies[i].members.push(msg); return; }
+    }
+    g.agencies.push({ name: name, lead: msg, members: [msg] });
+  }
+
   // Build the display list: duplicate pages merged into one card, with day dividers.
   // Messages arrive newest-first.
   function build(messages, nowMs) {
@@ -174,6 +184,7 @@
         if (!g.memberKeys[memberKey(msg)]) {
           g.memberKeys[memberKey(msg)] = true;
           g.members.push(msg);
+          addToAgency(g, msg);
         }
         // fire updates add notes over time: keep the most detailed version
         if (text.length > g.text.length) { g.text = text; g.p = p; g.raw = msg.message; }
@@ -203,8 +214,10 @@
         lead: msg,
         members: [msg],
         memberKeys: memberKeys,
+        agencies: [],
         isNew: !!msg.isNew
       };
+      addToAgency(g, msg);
       var pr = parseInt(p.priority, 10);
       g.urgency = (pr === 1 || pr === 2) ? 'urgent-' + pr : (pr >= 5 ? 'routine' : '');
       open[key] = g;

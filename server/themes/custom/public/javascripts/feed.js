@@ -24,7 +24,7 @@
   function titleCase(s) {
     return String(s || '').toLowerCase().split(/\s+/).map(function (w, i) {
       if (i > 0 && SMALL_WORDS.test(w)) return w;
-      return w.charAt(0).toUpperCase() + w.slice(1);
+      return w.replace(/^([^a-z]*)([a-z])/, function (a, pre, c) { return pre + c.toUpperCase(); });
     }).join(' ').replace(/\b(Eso|Saas|Mfs|Cfs|Ses|Sapol|Mva|Rta|Ift)\b/g, function (m) {
       return m.toUpperCase();
     });
@@ -132,9 +132,163 @@
     };
   }
 
+  // SA CFS/MFS pages that are not a *CFSRES INC dispatch: aircraft dispatches,
+  // AIR OPS / SIG INC info, and follow-ups ("ADDITIONAL INFO FOR INC091", "STOP FOR INC064").
+  var SA_INFO_RE = /^(MFS|CFS|SES)\s*:\s*(.*)$/i;
+  var AIR_RE = /^\*?CFSRES\s+(.*?);?\s+RESPOND\s+(.*)$/i;
+
+  function parseSaInfo(text) {
+    var m = text.match(SA_INFO_RE);
+    if (!m) return null;
+    var service = m[1].toUpperCase(), body = m[2];
+    var am = body.match(AIR_RE);
+    if (am) {
+      return { kind: 'fire', service: service, headline: 'Aircraft Response', priority: '', alarm: '',
+        location: '', mapRef: '', unit: clean(am[1]), ref: '', dispatched: '', notes: clean(am[2]) };
+    }
+    var inc = body.match(/\bINC\s*:?\s*(\d+)/i);
+    var label = body.match(/^([A-Z ]{3,20}):\s*(.*)$/);
+    return {
+      kind: inc ? 'update' : 'info',
+      service: service,
+      headline: label ? titleCase(label[1]) : service + ' Message',
+      priority: '', alarm: '', location: '', mapRef: '', unit: '',
+      ref: inc ? 'INC' + inc[1] : '',
+      dispatched: '',
+      notes: clean(label ? label[2] : body)
+    };
+  }
+
+  // Vic EMV (SES/CFA) event: "S261153268 NAWA - TREE DOWN - RESTRICTING ACCESS ONLY - details -
+  //   8 SUMMERLEA RD NARRE WARREN /CORAL GUM CT //FERNWOOD RD - MAP: M110 D2 (508915) PS CALLER: ... [NAWA]"
+  var VIC_EVENT_RE = /^(?:RDO:\s*)?([SFEJ]\d{9,})\s+([A-Z0-9_]{2,8})\s+-\s+(.*)$/;
+  var VIC_MAP_RE = /\s*-?\s*MAP:\s*(.+?)\s*\(\d+\).*$/i;
+
+  // "8 SUMMERLEA RD NARRE WARREN /CORAL GUM CT //FERNWOOD RD" -> "8 SUMMERLEA RD NARRE WARREN (CORAL GUM CT / FERNWOOD RD)"
+  function vicAddress(s) {
+    s = clean(String(s || '').replace(/\*\*APPROXIMATE\*\*/i, ''));
+    var i = s.indexOf(' /');
+    if (i < 0) return s;
+    var cross = s.slice(i).split(/\s\/{1,2}/).map(clean).filter(Boolean);
+    return s.slice(0, i) + (cross.length ? ' (' + cross.join(' / ') + ')' : '');
+  }
+
+  function bracketUnit(s) {
+    var m = s.match(/\s*\[([A-Z0-9_]+)\]\s*$/);
+    return m ? { text: s.slice(0, m.index), unit: m[1].replace(/_+$/, '') } : { text: s, unit: '' };
+  }
+
+  function parseVicEvent(text) {
+    var m = text.match(VIC_EVENT_RE);
+    if (!m) return null;
+    var body = bracketUnit(m[3]).text;
+    var mapRef = '';
+    var mm = body.match(VIC_MAP_RE);
+    if (mm) { mapRef = clean(mm[1]); body = body.slice(0, mm.index); }
+    var priority = '';
+    var pm = body.match(/^PRI\s*(\d)\s*:\s*/i);
+    if (pm) { priority = pm[1]; body = body.slice(pm[0].length); }
+    var segs = body.split(/\s+-\s+/).map(clean).filter(Boolean);
+    var type = segs.shift() || '', location = '', notes;
+    if (mapRef && segs.length) location = vicAddress(segs.pop());
+    // a lone remaining segment is a subtype if short ("TRAFFIC HAZARD"), otherwise a description
+    var sub = (segs.length > 1 || (segs.length === 1 && segs[0].length <= 30)) ? segs.shift() : '';
+    notes = segs.join(' - ');
+    return {
+      kind: 'vic',
+      headline: titleCase(type) + (sub ? ' – ' + titleCase(sub) : ''),
+      priority: priority, alarm: '',
+      location: location, mapRef: mapRef,
+      unit: m[2], ref: m[1], dispatched: '', notes: notes
+    };
+  }
+
+  // Vic follow-ups: "RE: EVENT S261153262 - text [KMRE]", "ALERT RE: S26... - text", "F261132264 13:37 FGD09 P20A"
+  var VIC_UPDATE_RE = /^(?:ALERT\s+)?RE:\s*(?:EVENT\s*:?\s*)?([SFEJ]\d{9,})\s*-?\s*(.*)$/i;
+  var VIC_RESP_RE = /^(F\d{9,})\s+(\d{1,2}:\d{2})\s+([A-Z0-9 ]+)$/;
+
+  function parseVicUpdate(text) {
+    var m = text.match(VIC_UPDATE_RE);
+    if (m) {
+      var b = bracketUnit(m[2]);
+      return { kind: 'update', headline: 'Update', priority: '', alarm: '', location: '', mapRef: '',
+        unit: b.unit, ref: m[1], dispatched: '', notes: clean(b.text) };
+    }
+    m = text.match(VIC_RESP_RE);
+    if (m) {
+      return { kind: 'update', headline: 'Responding', priority: '', alarm: '', location: '', mapRef: '',
+        unit: '', ref: m[1], dispatched: m[2], notes: 'Responding: ' + clean(m[3]) };
+    }
+    return null;
+  }
+
+  // Vic fire CAD (CFA/FRV): "ALERT 03406 AAFIP 1A INPUT - FOYER APARTMENTS 8 GARFIELD ST CHELTENHAM /MAY ST
+  //   M 77 H12 (289968) F FGD10 P34A PT33 F261132266 [FS33_]"
+  var VIC_FIRE_RE = /^(?:ALERT\s+)?([A-Z0-9]{3,8})\s+([A-Z&]{2,6}?)(\d)?\s+(?:(\d[A-Z])\s+)?(.*?)\s+((?:M\s*\d+[A-Z]?|SV[A-Z]{1,2}\s+\d+)\s+[A-Z]\d{1,2})\s+\(\d{6}\)\s*(.*)$/;
+  var VIC_FIRE_CODES = {
+    AAFIP: 'Alarm (FIP)', ALARC: 'Alarm', STRUC: 'Structure Fire', SF: 'Structure Fire',
+    NOSTC: 'Non-Structure Fire', NS: 'Non-Structure Fire', STCOC: 'Structure Collapse',
+    IN: 'Incident', INCI: 'Incident', INCIC: 'Incident', MR: 'Medical Response', AFEM: 'Medical Response',
+    'G&S': 'Grass & Scrub Fire', GS: 'Grass & Scrub Fire', GRASS: 'Grass Fire',
+    RESC: 'Rescue', RESCC: 'Rescue', HZ: 'Hazmat', HAZ: 'Hazmat', HAZMAT: 'Hazmat', FIRE: 'Fire'
+  };
+  var STREET = '(?:RD|ST|AV|AVE|DR|CT|PDE|HWY|CR|CRES|CCT|PL|LANE|LN|BVD|BLVD|WAY|GR|GROVE|TCE|CL|SQ|FWY|ESP|RISE|TRK|TRL)';
+  var ADDR_RE = new RegExp('(?:^|\\s)((?:(?:\\d+[A-Z]?\\s*\\/\\s*)?\\d+[A-Z]?(?:-\\d+[A-Z]?)?|LOT\\s+\\d+)\\s+(?:[A-Z\'-]+\\s+){1,4}?' + STREET + '\\b.*|CNR\\s.*)$');
+  // no house number: take the word before the street type ("... MANNINGHAM RD BULLEEN")
+  var ROAD_RE = new RegExp('(?:^|\\s)([A-Z\'-]+\\s+' + STREET + '\\b(?!\\s*$).*)$');
+
+  function parseVicFire(text) {
+    var m = text.match(VIC_FIRE_RE);
+    if (!m) return null;
+    var tail = m[7];
+    var refM = tail.match(/\b(F\d{9,})\b/);
+    if (!refM) return null;
+    var codeName = VIC_FIRE_CODES[m[2]] || m[2];
+    var isAlarm = /^(AAFIP|ALARC)$/.test(m[2]);
+
+    var pre = clean(m[5].replace(/^\*\s*/, '').replace(/^AFEM\s+/, '')), desc = '', location = pre;
+    var am = pre.match(ADDR_RE) || pre.match(ROAD_RE);
+    if (am) { location = am[1]; desc = clean(pre.slice(0, pre.length - am[1].length)); }
+    else { var ci = pre.indexOf(' /'); if (ci < 0) { desc = pre; location = ''; } }
+
+    var tb = bracketUnit(tail);
+    var notesParts = [];
+    var rest = tb.text.replace(/\*\s*([^*]+?)\s*\*/g, function (all, n) { notesParts.push(n); return ' '; });
+    var units = clean(rest).split(/\s+/).filter(function (t, i) {
+      if (!t) return false;
+      if (i === 0 && /^[AFPEJMRS]{1,5}$/.test(t)) return false;   // response flags (F, AFP, AFPE, AFPR...)
+      return !/^[FESJ]\d{6,}$/.test(t);                             // event numbers
+    });
+    var seen = {};
+    units = units.filter(function (u) { if (seen[u]) return false; seen[u] = true; return true; });
+
+    var headline = codeName;
+    if (desc && !isAlarm && desc.length <= 40) { headline = titleCase(desc); desc = ''; }
+    if (desc) notesParts.unshift(desc);
+    return {
+      kind: 'vic',
+      headline: headline,
+      category: codeName,
+      priority: '', alarm: '',
+      code: m[3] || (m[4] ? m[4].charAt(0) : ''),
+      location: vicAddress(location),
+      mapRef: m[6],
+      unit: units.join(' '),
+      ref: refM[1],
+      dispatched: '',
+      notes: notesParts.join(' · ')
+    };
+  }
+
+  // Strip the junk some paging systems put in front of the text ("Hb", "QD", "@@").
+  function normalize(text) {
+    return text.replace(/^(?:Hb|QD|@@)(?=[A-Z0-9*(])/, '');
+  }
+
   function parse(raw) {
-    var text = clean(decode(raw));
-    var p = parseSaas(text) || parseFire(text);
+    var text = normalize(clean(decode(raw)));
+    var p = parseSaas(text) || parseFire(text) || parseVicEvent(text) || parseVicUpdate(text) ||
+            parseVicFire(text) || parseSaInfo(text);
     if (p) { p.parsed = true; return p; }
     var pr = text.match(/\bPR:\s*(\d+)/i);
     return { parsed: false, kind: 'raw', priority: pr ? pr[1] : '', text: text };
@@ -160,39 +314,74 @@
     g.agencies.push({ name: name, lead: msg, members: [msg] });
   }
 
-  // Build the display list: duplicate pages merged into one card, with day dividers.
+  // One key per job, so repeats of the same page and its follow-ups find each other.
+  // SA incident numbers come as INC0077, INC 077 or INC77: compare them as numbers.
+  function jobKey(p) {
+    if (!p.ref) return '';
+    var inc = p.ref.match(/^INC[:\s]*0*(\d+)$/i);
+    return 'ref:' + (inc ? 'INC' + inc[1] : p.ref.toUpperCase());
+  }
+
+  function addMember(g, msg) {
+    if (g.memberKeys[memberKey(msg)]) return;
+    g.memberKeys[memberKey(msg)] = true;
+    g.members.push(msg);
+    addToAgency(g, msg);
+  }
+
+  // Build the display list: duplicate pages merged into one card, follow-ups ("RE: S2611...",
+  // "ADDITIONAL INFO FOR INC091") listed on their job's card, with day dividers.
   // Messages arrive newest-first.
   function build(messages, nowMs) {
     var now = moment(nowMs);
     var items = [];
-    var open = {}; // dedupe key -> group
+    var open = {};     // dedupe key -> group
+    var pending = {};  // job key -> follow-ups seen before (newer than) the job itself
     var lastDay = null;
 
+    var rows = [], jobs = {};
     (messages || []).forEach(function (msg) {
       if (!msg) return;
-      var epoch = msg.epoch || 0;
       var text = clean(decode(msg.message)).replace(/^NOTIFICATION\s+/i, '');
       var p = parse(text);
+      var jk = jobKey(p);
+      if (jk && p.kind !== 'update' && p.kind !== 'info') jobs[jk] = true;
+      rows.push({ msg: msg, text: text, p: p, jk: jk });
+    });
+
+    rows.forEach(function (r) {
+      var msg = r.msg, text = r.text, p = r.p;
+      var epoch = msg.epoch || 0;
+      var m = moment.unix(epoch);
+
+      if (p.kind === 'update' && jobs[r.jk]) {
+        var u = { key: 'u:' + msg.id, time: m.format('HH:mm'), date: m.format('YYYY-MM-DD HH:mm:ss'),
+                  text: p.notes, unit: p.unit, msg: msg };
+        var jg = open[r.jk];
+        if (jg) {
+          jg.updates.unshift(u);
+          addMember(jg, msg);
+          if (msg.isNew) jg.isNew = true;
+        } else {
+          (pending[r.jk] = pending[r.jk] || []).push(u);
+        }
+        return;
+      }
 
       var key, windowSec;
-      if (p.kind === 'fire') { key = 'inc:' + p.ref; windowSec = 1800; }
-      else if (p.kind === 'saas') { key = 'job:' + p.unit + ':' + p.ref; windowSec = 300; }
-      else { key = 'txt:' + text.toUpperCase(); windowSec = 120; }
+      if (p.kind === 'saas') { key = 'job:' + p.unit + ':' + p.ref; windowSec = 300; }
+      else if (r.jk && p.kind !== 'update' && p.kind !== 'info') { key = r.jk; windowSec = 1800; }
+      else { key = 'txt:' + normalize(text).toUpperCase(); windowSec = 120; }
 
       var g = open[key];
       if (g && Math.abs(g.epoch - epoch) <= windowSec) {
-        if (!g.memberKeys[memberKey(msg)]) {
-          g.memberKeys[memberKey(msg)] = true;
-          g.members.push(msg);
-          addToAgency(g, msg);
-        }
+        addMember(g, msg);
         // fire updates add notes over time: keep the most detailed version
         if (text.length > g.text.length) { g.text = text; g.p = p; g.raw = msg.message; }
         if (msg.isNew) g.isNew = true;
         return;
       }
 
-      var m = moment.unix(epoch);
       var label = dayLabel(m, now);
       if (label !== lastDay) {
         // "Today" gets no visible separator; the empty row just holds the toolbar buttons
@@ -200,8 +389,6 @@
         lastDay = label;
       }
 
-      var memberKeys = {};
-      memberKeys[memberKey(msg)] = true;
       g = {
         type: 'page',
         key: 'msg:' + msg.id,
@@ -212,15 +399,25 @@
         raw: msg.message,
         p: p,
         lead: msg,
-        members: [msg],
-        memberKeys: memberKeys,
+        members: [],
+        memberKeys: {},
         agencies: [],
+        updates: [],
         isNew: !!msg.isNew
       };
-      addToAgency(g, msg);
+      addMember(g, msg);
+      // follow-ups that arrived after this job: oldest first under the job
+      var pend = (r.jk && pending[r.jk]) || [];
+      delete pending[r.jk];
+      for (var i = pend.length - 1; i >= 0; i--) {
+        g.updates.push(pend[i]);
+        addMember(g, pend[i].msg);
+        if (pend[i].msg.isNew) g.isNew = true;
+      }
       var pr = parseInt(p.priority, 10);
       g.urgency = (pr === 1 || pr === 2) ? 'urgent-' + pr : (pr >= 5 ? 'routine' : '');
       open[key] = g;
+      if (r.jk) open[r.jk] = g;
       items.push(g);
     });
     return items;

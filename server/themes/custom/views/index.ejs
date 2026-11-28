@@ -101,6 +101,7 @@
             <div class="col-prio">
               <span ng-if="item.p.priority" class="page-prio prio-{{item.p.priority}}" title="Priority {{item.p.priority}}">P{{item.p.priority}}</span>
               <span ng-if="item.p.alarm" class="pc-alarm" title="Alarm level {{item.p.alarm}}">AL{{item.p.alarm}}</span>
+              <span ng-if="item.p.code" class="pc-code" title="Response code {{item.p.code}}">C{{item.p.code}}</span>
             </div>
 
             <div class="col-who">
@@ -134,17 +135,20 @@
             </div>
 
             <div class="col-main">
-              <div ng-if="item.p.parsed" class="pc-title">{{item.p.headline}}</div>
+              <div ng-if="item.p.parsed" class="pc-title">{{item.p.headline}}<span ng-if="item.p.category && item.p.category != item.p.headline" class="pc-category">{{item.p.category}}</span></div>
               <div ng-if="item.p.parsed && item.p.location" class="pc-loc">
                 <i class="fa fa-map-marker"></i> {{item.p.location}}
               </div>
               <div ng-if="item.p.parsed && item.p.notes" class="pc-notes">{{item.p.notes}}</div>
+              <ul ng-if="item.updates.length" class="pc-updates">
+                <li ng-repeat="u in item.updates track by u.key"><span class="pc-update-time" title="{{u.date}}">{{u.time}}</span> {{u.text}}<span ng-if="u.unit" class="pc-update-unit">{{u.unit}}</span></li>
+              </ul>
               <div class="pagerMessage pc-raw" ng-class="{'pc-raw-full': item.p.parsed}"
                    highlight="item.raw" replacement="init.replaceText"></div>
             </div>
 
             <div class="col-ids">
-              <div ng-if="item.p.ref" class="pc-ref" title="Dispatch / incident number">{{item.p.ref}}</div>
+              <div ng-if="item.p.ref" class="pc-ref" title="Dispatch / incident / event number">{{item.p.ref}}</div>
               <div ng-if="item.p.unit" class="pc-id" title="Unit(s)">{{item.p.unit}}</div>
               <% if (!hidesource || (login && user.role == 'admin')) { %>
               <div class="pc-id" title="Source">{{item.lead.source}}</div>
